@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Violão Pro Cloud</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-firestore-compat.js"></script>
+    <style>
+        body { background-color: #0f172a; color: white; -webkit-tap-highlight-color: transparent; }
+        .chord-svg { width: 140px; height: auto; display: block; margin: 10px auto; }
+        .finger { fill: #f59e0b; stroke: #fff; stroke-width: 1; }
+        .finger-text { fill: #000; font-size: 11px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <header class="bg-slate-800 p-4 border-b border-slate-700 sticky top-0 z-50 flex justify-between items-center shadow-lg">
+        <h1 class="text-orange-500 font-bold tracking-tighter">🎸 VIOLÃO PRO CLOUD</h1>
+        <div id="prog" class="text-[10px] bg-slate-900 px-3 py-1 rounded-full border border-slate-600">Carregando...</div>
+    </header>
+
+    <main id="mainContent" class="p-4 md:max-w-4xl md:mx-auto">
+        </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-slate-800 border-t border-slate-700 flex justify-around p-3 shadow-2xl z-50">
+        <button onclick="renderAulas()" class="flex flex-col items-center text-orange-500">
+            <span class="text-xl">📚</span><span class="text-[10px]">Aulas</span>
+        </button>
+        <button onclick="window.location.reload()" class="flex flex-col items-center text-slate-400">
+            <span class="text-xl">🔄</span><span class="text-[10px]">Sincronizar</span>
+        </button>
+    </nav>
+
+    <script>
+        // --- CONFIGURAÇÃO DA NUVEM (FIREBASE) ---
+        // Substitua os dados abaixo pelos seus do Console do Firebase
+        const firebaseConfig = {
+            apiKey: "COLE_AQUI",
+            authDomain: "SEU_PROJETO.firebaseapp.com",
+            projectId: "SEU_PROJETO",
+            storageBucket: "SEU_PROJETO.appspot.com",
+            messagingSenderId: "ID",
+            appId: "ID_APP"
+        };
+
+        // Inicialização (Tenta conectar, se não houver config, usa local)
+        let db;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+        } catch(e) { console.log("Usando modo offline."); }
+
+        // Banco de Dados de Aulas
+        const aulas = [
+            { id: 1, nivel: "Iniciante", t: "O Alfabeto Visual", c: "Coloque os dedos como indicado nos diagramas abaixo." },
+            { id: 2, nivel: "Intermediário", t: "Pestanas de F e Bm", c: "Mantenha a pressão constante no indicador." },
+            { id: 3, nivel: "Avançado", t: "Harmonia G7M/9", c: "Acorde sofisticado para Jazz e Bossas." }
+        ];
+
+        let concluidas = JSON.parse(localStorage.getItem('v_cloud')) || [];
+
+        function renderAulas() {
+            const main = document.getElementById('mainContent');
+            main.innerHTML = `<h2 class="text-xl font-bold mb-4">Minha Jornada</h2>` + 
+            aulas.map(a => `
+                <div onclick="ver(${a.id})" class="bg-slate-800 p-4 rounded-xl mb-3 border ${concluidas.includes(a.id) ? 'border-green-500' : 'border-slate-700'}">
+                    <span class="text-[9px] uppercase font-bold text-slate-400">${a.nivel}</span>
+                    <h3 class="font-bold flex justify-between">
+                        ${a.t} <span>${concluidas.includes(a.id) ? '✅' : '▶️'}</span>
+                    </h3>
+                </div>
+            `).join('');
+            document.getElementById('prog').innerText = Math.round((concluidas.length/aulas.length)*100) + "%";
+        }
+
+        function ver(id) {
+            const a = aulas.find(x => x.id === id);
+            document.getElementById('mainContent').innerHTML = `
+                <button onclick="renderAulas()" class="text-orange-500 mb-4">← Voltar</button>
+                <h2 class="text-2xl font-bold">${a.t}</h2>
+                <p class="mt-4 text-slate-300">${a.c}</p>
+                <div class="mt-8 flex justify-center">
+                    <button onclick="check(${id})" class="bg-orange-600 px-10 py-3 rounded-full font-bold">CONCLUIR LIÇÃO</button>
+                </div>
+            `;
+        }
+
+        async function check(id) {
+            if(!concluidas.includes(id)) {
+                concluidas.push(id);
+                localStorage.setItem('v_cloud', JSON.stringify(concluidas));
+                // Salva no Firebase se estiver configurado
+                if(db) {
+                    try { await db.collection("usuarios").doc("meu_id").set({concluidas}); } catch(e){}
+                }
+                renderAulas();
+            }
+        }
+
+        renderAulas();
+    </script>
+</body>
+</html>
